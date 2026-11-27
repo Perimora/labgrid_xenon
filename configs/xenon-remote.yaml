@@ -1,0 +1,9 @@
+targets:
+  main:
+    resources:
+      RemotePlace:
+        name: xenon-01
+
+    drivers:
+      SSHDriver:
+        connection_timeout: 5.0

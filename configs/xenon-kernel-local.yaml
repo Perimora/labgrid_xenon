@@ -1,0 +1,21 @@
+# WARNING: talks to the DUT directly and bypasses place locking of the
+# coordinator. Only use it when nobody else uses xenon-01; prefer
+# xenon-kernel-remote.yaml.
+imports:
+- labgrid_xenon.driver
+- labgrid_xenon.strategy
+targets:
+  main:
+    resources:
+      NetworkService:
+        address: 10.10.10.101
+        username: root
+        port: 22
+    drivers:
+      SSHDriver:
+        connection_timeout: 5.0
+      XenonKernelDriver:
+        artifacts: /srv/xenon/artifacts/kernel
+        rootfs: /srv/nfs/xenon
+        tftp_kernel: /mnt/c/tftp/VMLINUZ_
+      XenonStrategy: {}

@@ -1,0 +1,11 @@
+targets:
+  main:
+    resources:
+      NetworkService:
+        address: "10.10.10.101"
+        username: root
+        port: 22
+
+    drivers:
+      SSHDriver:
+        connection_timeout: 5.0

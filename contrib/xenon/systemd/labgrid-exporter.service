@@ -1,0 +1,15 @@
+[Unit]
+Description=Labgrid Xenon Exporter
+Requires=labgrid-coordinator.service
+After=labgrid-coordinator.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/repo/labgrid_xenon
+Environment=LG_COORDINATOR=127.0.0.1:20408
+ExecStart=%h/repo/labgrid_xenon/.venv-runtime/bin/labgrid-exporter --name yggdrasil configs/exporter.yaml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

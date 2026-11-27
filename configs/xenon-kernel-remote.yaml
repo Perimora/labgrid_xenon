@@ -1,0 +1,19 @@
+# Kernel deployment via the coordinator: the place must be acquired
+# (labgrid-client -p xenon-01 acquire) before the DUT can be used, so
+# concurrent users can't deploy/reboot under each other.
+imports:
+- labgrid_xenon.driver
+- labgrid_xenon.strategy
+targets:
+  main:
+    resources:
+      RemotePlace:
+        name: xenon-01
+    drivers:
+      SSHDriver:
+        connection_timeout: 5.0
+      XenonKernelDriver:
+        artifacts: /srv/xenon/artifacts/kernel
+        rootfs: /srv/nfs/xenon
+        tftp_kernel: /mnt/c/tftp/VMLINUZ_
+      XenonStrategy: {}

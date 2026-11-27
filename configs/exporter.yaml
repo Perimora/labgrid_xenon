@@ -1,0 +1,5 @@
+xenon-01:
+  NetworkService:
+    address: "10.10.10.101"
+    username: root
+    port: 22
