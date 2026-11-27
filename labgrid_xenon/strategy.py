@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 from enum import Enum, auto
 from time import monotonic, sleep
+from typing import TYPE_CHECKING
 
 import attr
 
@@ -7,6 +10,23 @@ from labgrid.factory import target_factory
 from labgrid.protocol import PowerProtocol
 from labgrid.step import step
 from labgrid.strategy.common import Strategy, StrategyError
+
+if TYPE_CHECKING:
+    from labgrid.driver import SSHDriver
+    from labgrid.target import Target
+
+    from .driver import XenonKernelDriver
+
+
+class XenonStrategyError(StrategyError):
+    """StrategyError with an explicit constructor.
+
+    labgrid's StrategyError is an attrs class without type annotations,
+    which type checkers read as taking no arguments.
+    """
+
+    def __init__(self, msg: str) -> None:
+        super().__init__(msg)  # pyright: ignore[reportCallIssue]
 
 
 class Status(Enum):
@@ -28,26 +48,35 @@ class XenonStrategy(Strategy):
         "power": {PowerProtocol, None},
     }
 
-    kernel_version = attr.ib(
+    if TYPE_CHECKING:
+        # Set by labgrid from `bindings` at runtime. Declared as
+        # init=False fields so type checkers don't treat them as
+        # constructor arguments; this block never runs.
+        target: Target = attr.ib(init=False)
+        ssh: SSHDriver = attr.ib(init=False)
+        kernel: XenonKernelDriver = attr.ib(init=False)
+        power: PowerProtocol | None = attr.ib(init=False)
+
+    kernel_version: str | None = attr.ib(
         default=None,
         kw_only=True,
     )
 
-    boot_timeout = attr.ib(default=120.0, kw_only=True)
-    poll_interval = attr.ib(default=2.0, kw_only=True)
-    reboot_delay = attr.ib(default=3, kw_only=True)
+    boot_timeout: float = attr.ib(default=120.0, kw_only=True)
+    poll_interval: float = attr.ib(default=2.0, kw_only=True)
+    reboot_delay: int = attr.ib(default=3, kw_only=True)
 
-    status = attr.ib(
+    status: Status = attr.ib(
         default=Status.unknown,
         init=False,
     )
     # kernel_version the current status was reached with
-    _status_version = attr.ib(default=None, init=False)
+    _status_version: str | None = attr.ib(default=None, init=False)
 
     @step(args=["status"])
     def transition(self, status):
         if self.broken:
-            raise StrategyError(
+            raise XenonStrategyError(
                 "Strategy is broken, manual recovery required"
             ) from self.broken
 
@@ -55,7 +84,7 @@ class XenonStrategy(Strategy):
             try:
                 status = Status[status]
             except KeyError as error:
-                raise StrategyError(
+                raise XenonStrategyError(
                     f"Unknown state: {status}"
                 ) from error
 
@@ -64,7 +93,7 @@ class XenonStrategy(Strategy):
             Status.kernel_staged,
             Status.kernel_running,
         ):
-            raise StrategyError(
+            raise XenonStrategyError(
                 f"Unsupported state: {status}"
             )
 
@@ -82,7 +111,7 @@ class XenonStrategy(Strategy):
 
         elif status == Status.kernel_staged:
             if not self.kernel_version:
-                raise StrategyError(
+                raise XenonStrategyError(
                     "No kernel version configured"
                 )
 
@@ -92,7 +121,7 @@ class XenonStrategy(Strategy):
             )
 
             if deployed != self.kernel_version:
-                raise StrategyError(
+                raise XenonStrategyError(
                     f"Unexpected deployment: {deployed}"
                 )
 
@@ -116,14 +145,14 @@ class XenonStrategy(Strategy):
         )
 
         if len(result) != 2 or not all(result):
-            raise StrategyError("Invalid boot identity")
+            raise XenonStrategyError("Invalid boot identity")
 
         return result[0].strip(), result[1].strip()
 
     @step()
     def _boot_kernel(self):
         if not self.kernel_version:
-            raise StrategyError("No kernel version configured")
+            raise XenonStrategyError("No kernel version configured")
 
         old_boot_id, running = self.boot_identity()
 
@@ -201,7 +230,7 @@ class XenonStrategy(Strategy):
             else:
                 if boot_id != old_boot_id:
                     if release != expected:
-                        raise StrategyError(
+                        raise XenonStrategyError(
                             f"Expected {expected}, running {release}"
                         )
 
@@ -210,6 +239,6 @@ class XenonStrategy(Strategy):
             self.target.deactivate(self.ssh)
             sleep(self.poll_interval)
 
-        raise StrategyError(
+        raise XenonStrategyError(
             "Timeout waiting for a verified kernel boot"
         ) from last_error

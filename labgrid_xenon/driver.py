@@ -16,13 +16,13 @@ class XenonKernelDriver(Driver):
 
     bindings = {}
 
-    artifacts = attr.ib(
+    artifacts: Path = attr.ib(
         converter=Path, kw_only=True
     )
-    tftp_kernel = attr.ib(
+    tftp_kernel: Path = attr.ib(
         converter=Path, kw_only=True
     )
-    rootfs = attr.ib(
+    rootfs: Path = attr.ib(
         converter=Path, kw_only=True
     )
 
